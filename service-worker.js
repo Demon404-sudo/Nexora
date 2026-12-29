@@ -1,4 +1,4 @@
-const CACHE = "nexora-pwa-v1";
+const CACHE = "nexora-pwa-v2";
 const SHELL = ["./messenger.html", "./manifest.json"];
 
 self.addEventListener("install", event => {
@@ -44,4 +44,44 @@ self.addEventListener("fetch", event => {
       return response;
     }))
   );
+});
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+
+  event.waitUntil(self.registration.showNotification(
+    payload.title || "Nexora",
+    {
+      body: payload.body || "یک پیام جدید دریافت کردی",
+      icon: "./icons/icon-192.png",
+      badge: "./icons/icon-192.png",
+      tag: payload.tag || "nexora-message",
+      renotify: false,
+      data: { url: payload.url || "./messenger.html" }
+    }
+  ));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(
+    event.notification.data?.url || "./messenger.html",
+    self.location.href
+  ).href;
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    });
+    for (const client of windows) {
+      if (client.url.startsWith(self.registration.scope) && "focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });

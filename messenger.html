@@ -276,6 +276,11 @@ html.gbtn button:not(.sw):not([hidden]){background:linear-gradient(180deg,#fffff
 .vlock{position:absolute;bottom:112px;left:12px;right:12px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:30px;background:var(--panel);border:1px solid var(--rim);box-shadow:0 8px 28px #0008;font-size:13px;animation:bubble .4s}.vlock[hidden]{display:none}.vdel,.vlk{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ff453a33;color:#ff453a}.vlk{background:#8883;color:inherit;transition:transform .1s}.vlock .i{margin:0}.vlock:not(.on) .vlk{animation:pulse 1.2s infinite}.vlock.on .vlk{background:#22c55e;color:#fff;animation:bubble .5s}
 .hmenu button{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--rim);animation:rise .4s var(--ease) both}.rorb{position:fixed;z-index:4;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;pointer-events:none;color:#fff;background:radial-gradient(#1c2038 60%,transparent 61%),conic-gradient(#7cc4ff var(--k,0deg),#ffffff33 0)}.rorb .i{margin:0}.rorb.go{background:linear-gradient(135deg,#0a84ff,#bf5af2);box-shadow:0 0 24px #7c6cff}
 </style>
+<meta name="theme-color" content="#0f1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.json">
 </head>
 <body>
 <div id="app">
@@ -1402,6 +1407,11 @@ sbtn.addEventListener('pointermove',e=>{if(!holding||!rec)return;const dy=Math.m
  if(dy>70){locked=true;holding=false;released=true;navigator.vibrate?.(20);vp_.classList.add('on');vhint.textContent='قفل شد؛ برای ارسال فلش را بزن';setIcon('#send','up')}});
 const oClick=sbtn.onclick;sbtn.onclick=e=>{if(rec&&locked){locked=false;stopRec(true)}else oClick(e)};
 setInterval(()=>{const on=!!rec;if(vp_.hidden===!on)return;vp_.hidden=!on;if(!on){locked=false;vp_.classList.remove('on');vhint.textContent='بکش بالا برای قفل';lk.style.transform=''}},150);
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.error));
+}
 </script>
 </body>
 </html>

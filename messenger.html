@@ -1215,6 +1215,11 @@ const SERVER='https://nexora-backend-production-8042e52f.up.railway.app';
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(cfg.publicKey)});
    await api('/push/subscribe',{subscription:sub.toJSON()});alertT('اعلان‌های Nexora فعال شد');
   }catch(e){console.error('Nexora push setup:',e);alertT(e.status===503?'اعلان‌ها هنوز روی سرور تنظیم نشده‌اند':'فعال‌سازی اعلان انجام نشد')}};
+  document.addEventListener('pointerdown',e=>{
+    const b=e.target?.closest?.('button');
+    if(b&&b.innerText.includes('فعال‌سازی اعلان واقعی'))return;
+    if(window.Notification?.permission!=='denied')window.enableNexoraPush?.();
+  },{once:true,capture:true});
   deliver=async(m,chat,tries=0)=>{if(!chat.m.includes(m)||m.sid)return;if(chat.n===SAVED)return setSt(m,'sent');
    if(!chat.peer||isG(chat)||!(m.t||m.au||m.img||m.file||m.vid)){alertT('ارسال در گروه و کانال هنوز فعال نیست');return setSt(m,'fail')}
    m.cid||=Date.now().toString(36)+Math.random().toString(36).slice(2);setSt(m,'wait');

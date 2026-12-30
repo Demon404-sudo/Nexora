@@ -1243,7 +1243,7 @@ const SERVER='https://nexora-backend-production-8042e52f.up.railway.app';
   const api=async(path,body)=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+acc.token,...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body)});
    if(r.status===401){localStorage.removeItem(KEY+'srv');location.reload()}if(!r.ok)throw{status:r.status};return r.json()};
   deliver=async(m,chat,tries=0)=>{if(!chat.m.includes(m)||m.sid)return;if(chat.n===SAVED)return setSt(m,'sent');
-   if(!chat.peer||isG(chat)||!(m.t||m.au||m.img||m.file||m.vid)){alertT('ارسال در گروه و کانال هنوز فعال نیست');return setSt(m,'fail')}
+   if(!chat.peer||!(m.t||m.au||m.img||m.file||m.vid)){alertT('ارسال پیام ممکن نیست');return setSt(m,'fail')}
    m.cid||=Date.now().toString(36)+Math.random().toString(36).slice(2);setSt(m,'wait');
    try{const d=await api('/send',{to:chat.peer,text:m.t||'',cid:m.cid,media:await pack(m)});m.sid=d.id;setSt(m,'sent')}
    catch(e){if(e.status===403){chat.blockedMe=true;lockUI();return setSt(m,'fail')}if((e.status>=400&&e.status<500&&e.status!==429)||tries>=10)return setSt(m,'fail');clearTimeout(m.timer);m.timer=setTimeout(()=>deliver(m,chat,tries+1),3000)}};

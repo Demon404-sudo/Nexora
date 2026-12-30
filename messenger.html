@@ -313,6 +313,14 @@ html.gbtn button:not(.sw):not([hidden]){background:linear-gradient(180deg,#fffff
 #nxInstallApp{display:flex;align-items:center;gap:14px;width:100%;padding:14px 20px;text-align:right;color:var(--ink);border-top:1px solid var(--rim);font-weight:700;background:linear-gradient(100deg,#0a84ff18,#bf5af218)}
 #nxInstallApp .nx-install-mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:linear-gradient(135deg,#0a84ff,#bf5af2);color:white;font-size:19px}
 #nxInstallApp small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.nx-download-card{display:flex;align-items:center;gap:13px;width:100%;margin:4px 0 17px;padding:15px;border:1px solid #ffffff20;border-radius:18px;color:var(--ink);text-align:right;background:linear-gradient(120deg,#0a84ff20,#bf5af225);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 8px 28px #0002;cursor:pointer;transition:transform .2s,border-color .2s}
+.nx-download-card:active{transform:scale(.975)}
+.nx-download-icon{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:14px;background:linear-gradient(135deg,#0a84ff,#bf5af2);color:white;font-size:25px;box-shadow:0 5px 18px #8b5cf655}
+.nx-download-copy{display:flex;flex:1;flex-direction:column;gap:4px}
+.nx-download-copy b{font-size:14px}
+.nx-download-copy small{font-size:11px;color:var(--mute);font-weight:400}
+.nx-download-arrow{font-size:20px;color:var(--mute)}
+
 </style>
 </head>
 <body>
@@ -592,7 +600,7 @@ function go(page,back){if(!back)stack.push(page);const box=$('#sbody');box.repla
  const head=t=>add('shead',t),note=t=>add('snote',t);
  const field=(ph,fn,type='text')=>{const i=el('input','sin');i.placeholder=ph;i.type=type;box.append(i);row('ذخیره','',()=>fn(i.value.trim()))};
  const P2={main:['تنظیمات',()=>[['acc','حساب کاربری'],['chat','تنظیمات گفتگو'],['priv','حریم خصوصی و امنیت'],['noti','اعلان‌ها'],['data','داده و ذخیره‌سازی'],['fold','پوشه‌های گفتگو'],['dev','دستگاه‌ها'],['power','ذخیره‌سازی انرژی'],['lang','زبان']].forEach(([k,n])=>row(S.lang==='English'?EN[k]:n,'‹',()=>go(k)))],
- acc:['حساب‌ها',()=>{const accs=get('nx_accs',['']),cur2=KEY.slice(5);accs.forEach((a,i)=>row(get('msgr1'+a+'me',{}).name||'حساب '+(i+1),a===cur2?'فعال':'',()=>{localStorage.setItem('nx_acc',a);location.reload()}));
+ acc:['حساب‌ها',()=>{const dl=el('button','nx-download-card');dl.type='button';dl.append(el('span','nx-download-icon','↓'));const dc=el('span','nx-download-copy');dc.append(el('b','','دانلود برنامه'),el('small','','نسخه نصب‌شدنی Nexora'));dl.append(dc,el('span','nx-download-arrow','↙'));dl.onclick=()=>document.getElementById('nxInstallApp')?.click();box.append(dl);const accs=get('nx_accs',['']),cur2=KEY.slice(5);accs.forEach((a,i)=>row(get('msgr1'+a+'me',{}).name||'حساب '+(i+1),a===cur2?'فعال':'',()=>{localStorage.setItem('nx_acc',a);location.reload()}));
   row('افزودن حساب','+',()=>{const a='_'+Date.now();put('nx_accs',[...accs,a]);localStorage.setItem('nx_acc',a);location.reload()})}],
  chat:['تنظیمات گفتگو',()=>{head('تم برنامه');for(const n in THEMES){const k=row(n,(S.theme||'نیمه‌شب')===n?'فعال':'',()=>{S.theme=n;keep();apply();redraw()});k.style.borderRight='10px solid '+THEMES[n][0]}
   head('اندازه متن');pick('size','اندازه متن پیام',[15,17,19,13]);tog('enter','ارسال با کلید Enter',false)}],

@@ -302,6 +302,18 @@ html.gbtn button:not(.sw):not([hidden]){background:linear-gradient(180deg,#fffff
 .egrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 10px 14px;overflow-y:auto;max-height:38vh}.egrid button{font-size:24px;padding:6px 0;border-radius:12px;display:flex;justify-content:center}.egrid button:active{background:var(--glass)}
 .cropbox{position:absolute;border:2px dashed #fff;background:#ffffff22;pointer-events:none}.cropok{position:absolute;bottom:10px;right:10px;background:#0a84ff;color:#fff;border-radius:50%;width:40px;height:40px;display:grid;place-items:center}.cropok[hidden]{display:none}.cropok .i{margin:0}
 </style>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+#nxInstallApp{display:flex;align-items:center;gap:14px;width:100%;padding:14px 20px;text-align:right;color:var(--ink);border-top:1px solid var(--rim);font-weight:700;background:linear-gradient(100deg,#0a84ff18,#bf5af218)}
+#nxInstallApp .nx-install-mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:linear-gradient(135deg,#0a84ff,#bf5af2);color:white;font-size:19px}
+#nxInstallApp small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+</style>
 </head>
 <body>
 <div id="app">
@@ -330,7 +342,7 @@ html.gbtn button:not(.sw):not([hidden]){background:linear-gradient(180deg,#fffff
    <button id="psave">ذخیره</button><p id="perr" role="status"></p></div>
  </section>
  <div id="shade"></div>
- <aside id="drawer" inert><div id="dhead"><button id="me" aria-label="پروفایل"></button><b style="display:block" id="dname"></b><small id="duser" dir="ltr"></small></div></aside>
+ <aside id="drawer" inert><div id="dhead"><button id="me" aria-label="پروفایل"></button><b style="display:block" id="dname"></b><small id="duser" dir="ltr"></small></div><button id="nxInstallApp" type="button"><span class="nx-install-mark" aria-hidden="true">↓</span><span id="nxInstallText">نصب Nexora<small id="nxInstallHint">افزودن به صفحهٔ اصلی گوشی</small></span></button></aside>
  <section class="screen" id="set" inert><header><button class="ic" id="sback" aria-label="بازگشت"></button><b id="stitle"></b></header><div id="sbody"></div></section>
 </div>
 <div id="folders" hidden></div>
@@ -1661,6 +1673,36 @@ function placeEpick(){epick.style.bottom=($('#chat footer').offsetHeight+10)+'px
 emoBtn.onclick=()=>{const on=!epick.classList.contains('on');placeEpick();epick.classList.toggle('on',on);if(on){paintTabs();drawGrid(etab);bottom()}};
 $('#back').addEventListener('click',()=>epick.classList.remove('on'));
 document.addEventListener('click',e=>{if(!epick.classList.contains('on'))return;const path=e.composedPath();if(!path.includes(epick)&&!path.includes(emoBtn))epick.classList.remove('on')});
+</script>
+
+<script id="NX_PWA_INSTALL_BUTTON">
+(()=>{
+ const btn=document.getElementById('nxInstallApp');
+ if(!btn)return;
+ let installPrompt=null;
+ const hint=document.getElementById('nxInstallHint');
+ const text=document.getElementById('nxInstallText');
+ const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const paint=()=>{
+  if(installed()){text.firstChild.textContent='Nexora نصب شده';hint.textContent='برنامه روی دستگاه نصب است';btn.disabled=true;btn.style.opacity='.7';}
+  else if(installPrompt){text.firstChild.textContent='نصب Nexora';hint.textContent='آمادهٔ نصب روی گوشی';}
+ };
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;paint();});
+ addEventListener('appinstalled',()=>{installPrompt=null;paint();});
+ btn.addEventListener('click',async()=>{
+  if(installed()){paint();return;}
+  if(!installPrompt){alert('منوی سه‌نقطهٔ Chrome را باز کن و گزینهٔ Install app یا Add to Home screen را انتخاب کن.');return;}
+  const promptEvent=installPrompt;installPrompt=null;
+  try{
+   await promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   hint.textContent=choice.outcome==='accepted'?'درخواست نصب پذیرفته شد':'برای نصب دوباره دکمه را بزن';
+  }catch(e){hint.textContent='از منوی Chrome گزینهٔ Install app را انتخاب کن';}
+  paint();
+ });
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(e=>console.warn('Nexora SW:',e));
+ paint();
+})();
 </script>
 </body>
 </html>

@@ -588,7 +588,7 @@ function go(page,back){if(!back)stack.push(page);const box=$('#sbody');box.repla
   head('امنیت');row('قفل با رمز',S.pin?'روشن':'خاموش',()=>go('pin'));note('تأیید دومرحله‌ای، مسدودی کاربران و اجرای این گزینه‌ها به سرور نیاز دارد.')}],
  pin:['قفل با رمز',()=>{field('رمز جدید (خالی = خاموش)',v=>{S.pin=v;keep();alertT('ذخیره شد')},'password')}],
  noti:['اعلان‌ها',()=>{tog('npv','گفتگوهای خصوصی');tog('ngp','گروه‌ها');tog('nch','کانال‌ها');tog('snd','صدای داخل برنامه');tog('prev','پیش‌نمایش متن');
-  row('اجازه اعلان مرورگر',window.Notification?.permission==='granted'?'داده شده':'',()=>window.Notification?.requestPermission().then(redraw));note('رسیدن اعلان پیام جدید به سرور نیاز دارد.')}],
+  row('فعال‌سازی اعلان‌های واقعی',window.Notification?.permission==='granted'?'اجازه داده شده':'',()=>window.NXPushEnable?.());note('برای دریافت اعلان حتی وقتی برنامه باز نیست، این گزینه را فعال کن.')}],
  data:['داده و ذخیره‌سازی',()=>{const u={متن:0,عکس:0,ویس:0,فایل:0};chats.forEach(c=>c.m.forEach(m=>{u[m.img?'عکس':m.au?'ویس':m.file?'فایل':'متن']+=JSON.stringify(m).length}));
   const tot=Object.values(u).reduce((a,b)=>a+b,0)||1,cols=['#0a84ff','#bf5af2','#30d158','#ff9f0a'];let acc=0;
   const d=add('donut');d.style.background=`conic-gradient(${Object.values(u).map((v,i)=>`${cols[i]} ${acc/tot*100}% ${(acc+=v)/tot*100}%`).join()})`;d.append(el('b','',(tot/1024).toFixed(1)+' KB'));
@@ -1241,7 +1241,41 @@ const SERVER='https://nexora-backend-production-8042e52f.up.railway.app';
   poll();setInterval(poll,15000);
   /* پیام واقعی از طریق سرور */
   const api=async(path,body)=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+acc.token,...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body)});
-   if(r.status===401){localStorage.removeItem(KEY+'srv');location.reload()}if(!r.ok)throw{status:r.status};return r.json()};
+   if(r.status===401){localStorage.removeItem(KEY+'srv');location.reload()}if(!r.ok)throw{status:r.status};
+return r.json()};
+  /* NEXORA_REAL_PUSH_FRONTEND */
+  window.NXPushEnable=async()=>{
+    try{
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+        alertT('این مرورگر از اعلان واقعی پشتیبانی نمی‌کند');return;
+      }
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted'){alertT('اجازه اعلان داده نشد');return}
+      const keyData=await api('/push/key');
+      if(!keyData.publicKey){alertT('کلید عمومی VAPID در سرور تنظیم نشده');return}
+      const decodeKey=s=>{
+        const pad='='.repeat((4-s.length%4)%4);
+        const raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));
+        return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));
+      };
+      const registration=await navigator.serviceWorker.register('./service-worker.js');
+      await navigator.serviceWorker.ready;
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription){
+        subscription=await registration.pushManager.subscribe({
+          userVisibleOnly:true,
+          applicationServerKey:decodeKey(keyData.publicKey)
+        });
+      }
+      await api('/push/subscribe',{subscription:subscription.toJSON()});
+      alertT('اعلان‌های واقعی Nexora فعال شدند');
+      redraw();
+    }catch(e){
+      console.error('Nexora push setup:',e);
+      alertT('فعال‌سازی اعلان ناموفق بود؛ تنظیمات سرور را بررسی کن');
+    }
+  };
+
   deliver=async(m,chat,tries=0)=>{if(!chat.m.includes(m)||m.sid)return;if(chat.n===SAVED)return setSt(m,'sent');
    if(!chat.peer||!(m.t||m.au||m.img||m.file||m.vid)){alertT('ارسال پیام ممکن نیست');return setSt(m,'fail')}
    m.cid||=Date.now().toString(36)+Math.random().toString(36).slice(2);setSt(m,'wait');

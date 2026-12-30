@@ -1256,6 +1256,138 @@ const SERVER='https://nexora-backend-production-8042e52f.up.railway.app';
      const m={t:x.text,...await unpack(x),at:new Date(x.ts).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}),ts:x.ts,sid:x.id};c.m.push(m);bump(c);
      if(cur===c&&$('#app').classList.contains('open')){arrive(bubble(m));read.add(id)}else c.unread=(c.unread||0)+1;if(!c.mute&&S.snd!==false)chime()}
     if(d.messages.length){flush();put(KEY+'mid',mid);list()}for(const u of read)api('/seen',{from:u}).catch(()=>{})}catch(e){}finally{syncing=false}};
+
+  /* NEXORA_GROUPS_SERVER_PATCH */
+  let nxGroupMid=Number(get(KEY+'gmid',0))||0;
+
+  const nxRefreshGroups=async()=>{
+    const d=await api('/groups');
+    let changed=false;
+    for(const g of (d.groups||[])){
+      let c=chats.find(x=>x.gid===g.id);
+      const members=g.members||[];
+      const names=members
+        .filter(x=>String(x.username).toLowerCase()!==String(acc.username||'').toLowerCase())
+        .map(x=>x.name);
+      const admins=members.filter(x=>x.role==='admin').map(x=>x.name);
+
+      if(!c){
+        c={gid:g.id,n:g.title,k:g.kind,c:'#8b5cf6',m:[],
+          bio:g.bio||'',photo:g.photo||'',members:names,admins,
+          perm:{},owner:g.owner};
+        chats.unshift(c);
+        changed=true;
+      }else{
+        if(c.n!==g.title || c.bio!==(g.bio||'') ||
+           c.photo!==(g.photo||'') || c.owner!==g.owner ||
+           JSON.stringify(c.members||[])!==JSON.stringify(names) ||
+           JSON.stringify(c.admins||[])!==JSON.stringify(admins)) changed=true;
+        Object.assign(c,{n:g.title,k:g.kind,bio:g.bio||'',
+          photo:g.photo||'',members:names,admins,owner:g.owner});
+      }
+    }
+    if(changed){save();list()}
+  };
+
+  newGroup=async(k)=>{
+    const m=modal(),sel=new Set(),name=k==='ch'?'کانال':'گروه';
+    m.add('b','mtitle','انتخاب اعضای '+name);
+    contacts().filter(c=>c.peer).forEach(c=>{
+      const b=m.add('button','srow',c.n,()=>{
+        if(sel.has(c.peer))sel.delete(c.peer);
+        else sel.add(c.peer);
+        b.classList.toggle('sel');
+      });
+    });
+    m.add('button','mbtn','بعدی',()=>{
+      m.card.replaceChildren();
+      let photo='';
+      const av=m.add('button','pav','عکس',()=>pickPhoto(d=>{photo=d;setPh(av,d)}));
+      const n=m.add('input','sin');n.placeholder='نام '+name;
+      const bio=m.add('textarea','sin');bio.placeholder='بیو';
+      m.add('button','mbtn','ساخت '+name,async()=>{
+        if(!n.value.trim())return n.focus();
+        try{
+          const d=await api('/groups',{
+            title:n.value.trim(),kind:k,bio:bio.value.trim(),
+            photo,members:[...sel]
+          });
+          await nxRefreshGroups();
+          const c=chats.find(x=>x.gid===d.id);
+          m.close();
+          if(c){save();list();open(c)}
+        }catch(e){
+          alertT('ساخت گروه انجام نشد؛ اتصال سرور را بررسی کن');
+        }
+      });
+    });
+  };
+
+  const nxOldDeliver=deliver;
+  deliver=async(m,chat,tries=0)=>{
+    if(!isG(chat))return nxOldDeliver(m,chat,tries);
+    if(!chat.gid){
+      alertT('این گروه قدیمی و محلی است؛ یک گروه جدید بساز');
+      return setSt(m,'fail');
+    }
+    if(!chat.m.includes(m)||m.gsid)return;
+    m.gcid||=Date.now().toString(36)+Math.random().toString(36).slice(2);
+    setSt(m,'wait');
+    try{
+      const d=await api('/groups/'+chat.gid+'/send',{
+        text:m.t||'',cid:m.gcid,media:await pack(m)
+      });
+      m.gsid=d.id;
+      setSt(m,'sent');
+    }catch(e){
+      if(e.status===403){
+        setSt(m,'fail');
+        alertT('اجازه ارسال در این گروه یا کانال را نداری');
+        return;
+      }
+      if((e.status>=400&&e.status<500&&e.status!==429)||tries>=8){
+        setSt(m,'fail');
+        return;
+      }
+      clearTimeout(m.timer);
+      m.timer=setTimeout(()=>deliver(m,chat,tries+1),3000);
+    }
+  };
+
+  const nxGroupPoll=async()=>{
+    try{
+      await nxRefreshGroups();
+      const d=await api('/groups/sync?after='+nxGroupMid);
+      let changed=false;
+      for(const x of (d.messages||[])){
+        nxGroupMid=Math.max(nxGroupMid,Number(x.id)||0);
+        const c=chats.find(k=>k.gid===x.gid);
+        if(!c||c.m.some(m=>m.gsid===x.id))continue;
+
+        const mine=String(x.username||'').toLowerCase()===
+          String(acc.username||'').toLowerCase();
+        const m={
+          t:x.text||'',
+          ...(await unpack(x)),
+          at:new Date(x.ts*1000).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}),
+          ts:x.ts,gsid:x.id,senderName:x.name,me:mine
+        };
+        c.m.push(m);
+        if(!mine){
+          if(cur===c&&$('#app').classList.contains('open'))arrive(bubble(m));
+          else c.unread=(c.unread||0)+1;
+          if(!c.mute&&S.snd!==false)chime();
+        }
+        changed=true;
+      }
+      if(changed){flush();list()}
+      put(KEY+'gmid',nxGroupMid);
+    }catch(e){}
+  };
+
+  setTimeout(nxGroupPoll,1200);
+  setInterval(nxGroupPoll,5000);
+
   const oOpenS=open;open=c=>{oOpenS(c);if(c.peer&&!isG(c))api('/seen',{from:c.peer}).catch(()=>{})};
   const start_=async q=>{try{const u=await api('/user?q='+encodeURIComponent(q)),id=u.username.toLowerCase();if(u.uid===acc.uid)return alertT('این خودت هستی');
     let c=chats.find(k=>!isG(k)&&k.peer===id);if(!c){c={n:u.name,peer:id,c:'#0ea5a4',m:[],k:'pv'};chats.unshift(c);save();list()}open(c)}catch(e){alertT(e.status===404?'کاربری پیدا نشد':'سرور در دسترس نیست')}};

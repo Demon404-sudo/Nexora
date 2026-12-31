@@ -600,7 +600,7 @@ function go(page,back){if(!back)stack.push(page);const box=$('#sbody');box.repla
  const head=t=>add('shead',t),note=t=>add('snote',t);
  const field=(ph,fn,type='text')=>{const i=el('input','sin');i.placeholder=ph;i.type=type;box.append(i);row('ذخیره','',()=>fn(i.value.trim()))};
  const P2={main:['تنظیمات',()=>[['acc','حساب کاربری'],['chat','تنظیمات گفتگو'],['priv','حریم خصوصی و امنیت'],['noti','اعلان‌ها'],['data','داده و ذخیره‌سازی'],['fold','پوشه‌های گفتگو'],['dev','دستگاه‌ها'],['power','ذخیره‌سازی انرژی'],['lang','زبان']].forEach(([k,n])=>row(S.lang==='English'?EN[k]:n,'‹',()=>go(k)))],
- acc:['حساب‌ها',()=>{const dl=el('button','nx-download-card');dl.type='button';dl.append(el('span','nx-download-icon','↓'));const dc=el('span','nx-download-copy');dc.append(el('b','','دانلود برنامه'),el('small','','نسخه نصب‌شدنی Nexora'));dl.append(dc,el('span','nx-download-arrow','↙'));dl.onclick=()=>document.getElementById('nxInstallApp')?.click();box.append(dl);const accs=get('nx_accs',['']),cur2=KEY.slice(5);accs.forEach((a,i)=>row(get('msgr1'+a+'me',{}).name||'حساب '+(i+1),a===cur2?'فعال':'',()=>{localStorage.setItem('nx_acc',a);location.reload()}));
+ acc:['حساب‌ها',()=>{const dl=el('button','nx-download-card');dl.type='button';dl.append(el('span','nx-download-icon','↓'));const dc=el('span','nx-download-copy');dc.append(el('b','','دانلود برنامه'),el('small','','نسخه نصب‌شدنی Nexora'));dl.append(dc,el('span','nx-download-arrow','↙'));dl.onclick=()=>{const b=document.getElementById('nxInstallApp');if(b&&!b.disabled)b.click();else if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){alert('Nexora روی دستگاه نصب شده؛ از صفحهٔ برنامه‌ها بازش کن.')}else{alert('برای نصب، منوی سه‌نقطهٔ Chrome و گزینهٔ Install app یا Add to Home screen را انتخاب کن.')}};box.append(dl);const accs=get('nx_accs',['']),cur2=KEY.slice(5);accs.forEach((a,i)=>row(get('msgr1'+a+'me',{}).name||'حساب '+(i+1),a===cur2?'فعال':'',()=>{localStorage.setItem('nx_acc',a);location.reload()}));
   row('افزودن حساب','+',()=>{const a='_'+Date.now();put('nx_accs',[...accs,a]);localStorage.setItem('nx_acc',a);location.reload()})}],
  chat:['تنظیمات گفتگو',()=>{head('تم برنامه');for(const n in THEMES){const k=row(n,(S.theme||'نیمه‌شب')===n?'فعال':'',()=>{S.theme=n;keep();apply();redraw()});k.style.borderRight='10px solid '+THEMES[n][0]}
   head('اندازه متن');pick('size','اندازه متن پیام',[15,17,19,13]);tog('enter','ارسال با کلید Enter',false)}],
@@ -1692,7 +1692,7 @@ document.addEventListener('click',e=>{if(!epick.classList.contains('on'))return;
  const text=document.getElementById('nxInstallText');
  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const paint=()=>{
-  if(installed()){text.firstChild.textContent='Nexora نصب شده';hint.textContent='برنامه روی دستگاه نصب است';btn.disabled=true;btn.style.opacity='.7';}
+  if(installed()){text.firstChild.textContent='Nexora نصب شده';hint.textContent='برنامه روی دستگاه نصب است';btn.disabled=false;btn.style.opacity='1';}
   else if(installPrompt){text.firstChild.textContent='نصب Nexora';hint.textContent='آمادهٔ نصب روی گوشی';}
  };
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;paint();});

@@ -1371,7 +1371,8 @@ return r.json()};
           m.close();
           if(c){save();list();open(c)}
         }catch(e){
-          alertT('ساخت گروه انجام نشد؛ اتصال سرور را بررسی کن');
+          console.error('NEXORA GROUP CREATE ERROR:',e);
+          alertT('خطای ساخت گروه: '+(e?.status?'HTTP '+e.status:(e?.message||String(e))));
         }
       });
     });

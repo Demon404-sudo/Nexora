@@ -1510,7 +1510,7 @@ function adminPanel(){if(!isAdmin())return;const m=modal();m.add('b','mtitle','�
  m.add('button','mbtn','نمایش گفتگو',async()=>{box.replaceChildren(el('p','snote','در حال بارگذاری…'));
   try{const r=await call_('/admin/dm?a='+encodeURIComponent(a.value.trim())+'&b='+encodeURIComponent(b.value.trim()));
    if(!r.ok)return box.replaceChildren(el('p','snote',(await r.json()).error||'خطا'));
-   const rows=await r.json();if(!rows.length)return box.replaceChildren(el('p','snote','پیامی نیست'));
+   const payload=await r.json(),rows=Array.isArray(payload)?payload:(payload.messages||[]);if(!rows.length)return box.replaceChildren(el('p','snote','پیامی نیست'));
    box.replaceChildren(...rows.map(x=>{const d=el('div','pmsg'+(x.me?' me':''));if(x.media?.img){const im=el('img');im.src=x.media.img;d.append(im)}if(x.text)d.append(el('span','',x.text));d.append(el('small','',new Date(x.ts).toLocaleString(LOC)));return d}))}
   catch(e){box.replaceChildren(el('p','snote','سرور در دسترس نیست'))}})}
 const oGoP=go;go=(page,back)=>{oGoP(page,back);if(page!=='main'||!isAdmin())return;const box=$('#sbody');if(box.querySelector('.admbtn'))return;

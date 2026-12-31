@@ -815,7 +815,17 @@ function manage(){const c=cur,m=modal(),name=kind(c);c.members??=[];c.admins??=[
   m.add('div','shead','اعضا: '+(c.members.length+1));m.add('div','srow','شما (مالک)');
   c.members.forEach(n=>{const row=m.add('div','srow',n),ad=el('button','chip'+(c.admins.includes(n)?' on':''),'مدیر'),out=el('button','chip red','اخراج');
    ad.onclick=()=>{c.admins=c.admins.includes(n)?c.admins.filter(k=>k!==n):[...c.admins,n];save();draw()};out.onclick=()=>confirmG(`«${n}» اخراج شود؟`,()=>{c.members=c.members.filter(k=>k!==n);c.admins=c.admins.filter(k=>k!==n);save();draw()});row.append(ad,out)});
-  contacts().filter(k=>!c.members.includes(k.n)).forEach(k=>m.add('button','srow','+ افزودن '+k.n,()=>{c.members.push(k.n);save();draw()}));
+  contacts().filter(k=>k.peer&&!c.members.includes(k.n)).forEach(k=>m.add('button','srow','+ افزودن '+k.n,async()=>{
+   if(!c.gid){alertT('این گروه قدیمی و محلی است؛ افزودن عضو سروری ممکن نیست');return}
+   try{
+    await window.NXAddGroupMember(c.gid,k.peer);
+    draw();
+    alertT('عضو به گروه اضافه شد');
+   }catch(e){
+    console.error('NEXORA ADD MEMBER ERROR:',e);
+    alertT('افزودن عضو ناموفق بود'+(e?.status?'؛ HTTP '+e.status:''));
+   }
+  }));
   m.add('div','shead','دسترسی‌ها');(c.k==='ch'?[['sign','امضای مدیر زیر پیام'],['react','واکنش اعضا'],['noCopy','محدود کردن کپی و فوروارد']]:[['send','ارسال پیام توسط اعضا'],['media','ارسال رسانه'],['add','افزودن عضو توسط اعضا'],['slow','حالت آهسته'],['noCopy','محدود کردن کپی و فوروارد']]).forEach(([k,t])=>{const b=m.add('button','srow',t,()=>{c.perm[k]=!c.perm[k];save();draw()});b.append(el('small','sw'+(c.perm[k]?' on':'')))});
   m.add('button','mbtn','پاک کردن تاریخچه',()=>confirmG('تاریخچه پاک شود؟',()=>{c.m=[];save();render()}));
   m.add('button','mbtn red','حذف '+name,()=>confirmG(name+' حذف شود؟',()=>{m.close();removeChat(c);$('#back').click()}));
@@ -1341,6 +1351,12 @@ return r.json()};
       }
     }
     if(changed){save();list()}
+  };
+
+  window.NXAddGroupMember=async(gid,username)=>{
+    if(!gid||!username)throw new Error('اطلاعات عضو ناقص است');
+    await api('/groups/'+gid+'/members',{username});
+    await nxRefreshGroups();
   };
 
   newGroup=async(k)=>{
